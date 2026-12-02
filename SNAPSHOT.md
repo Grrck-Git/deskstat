@@ -1,4 +1,4 @@
-# DeskStat 0.3.9 build snapshot
+# DeskStat 0.4.0 build snapshot
 
 Disk capacity breakdown added: available, actual free and estimated purgeable, refreshed every 60 seconds.
 
@@ -6,7 +6,7 @@ Visual refresh: consistent headings, thin meters, prominent weather temperature,
 
 The shared weather default is Washington DC (ZIP 20001). Git-ignored deskstat.local.conf supplies the personal reset layout when building locally. Both builds read active settings from ~/Library/Application Support/DeskStat/deskstat.conf.
 
-Build with ./build.sh. README.md describes installation and configuration. The v0.3.9 GitHub release includes the Apple silicon application, matching source archive and SHA-256 checksums. Its bundled reset configuration uses the shared Washington DC default.
+Build with ./build.sh. README.md describes installation and configuration. The v0.4.0 GitHub release includes the Apple silicon application, matching source archive and SHA-256 checksums. Its bundled reset configuration uses the shared Washington DC default.
 
 ## Rollback
 
@@ -19,3 +19,7 @@ Compiled on macOS; packaged application signature verified. Shared and personal 
 ## System Now Playing update
 
 Reads the active macOS media session through the bundled BSD-licensed adapter, with an Apple Music fallback. The local rollback/pre-system-now-playing-0.3.8 tag and separate DeskStat-0.3.8-before-system-now-playing.zip preserve the prior build.
+
+## Widget appearance update
+
+Version 0.4.0 adds optional shadows, glow, and borders. Global font family and weight support per-widget overrides and an in-app font preview.

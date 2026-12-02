@@ -17,7 +17,7 @@ MACOSX_DEPLOYMENT_TARGET=13.0 clang -dynamiclib -fobjc-arc -fvisibility=default 
 cp Helpers/read-now-playing.pl "$app/Contents/Resources/"
 cp "$mini/LICENSE" "$app/Contents/Resources/MediaRemoteMini-LICENSE.txt"
 codesign --force --sign - "$app/Contents/Frameworks/MediaRemoteMini.dylib"
-MACOSX_DEPLOYMENT_TARGET=13.0 swiftc -module-cache-path "${TMPDIR:-/tmp}/deskstat-swift-cache" -O main.swift Settings.swift Clock.swift StyledWidget.swift Metrics.swift Providers.swift Activity.swift SettingsWindow.swift DeskStat.swift -o "$app/Contents/MacOS/DeskStat"
+MACOSX_DEPLOYMENT_TARGET=13.0 swiftc -module-cache-path "${TMPDIR:-/tmp}/deskstat-swift-cache" -O main.swift Settings.swift WidgetAppearance.swift Clock.swift StyledWidget.swift Metrics.swift Providers.swift Activity.swift SettingsWindow.swift DeskStat.swift -o "$app/Contents/MacOS/DeskStat"
 cp PrivacyInfo.xcprivacy "$app/Contents/Resources/"
 cp Assets/AppIcon.icns "$app/Contents/Resources/"
 cp README.md "$app/Contents/Resources/"

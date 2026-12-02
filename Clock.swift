@@ -61,6 +61,7 @@ final class StyledClockView: NSView {
     private let compact = NSTextField(labelWithString: "")
     private let labels: [ClockLabels]
     private let tint: NSColor
+    private let settings: WidgetSettings
     private let baseFontSize: CGFloat
     private var readings: [ClockReading] = []
     private var columns = 1
@@ -69,17 +70,18 @@ final class StyledClockView: NSView {
 
     init(settings: WidgetSettings, tint: NSColor) {
         self.tint = tint
+        self.settings = settings
         baseFontSize = CGFloat(settings.fontSize)
         labels = settings.cities.map { _ in ClockLabels() }
         super.init(frame: .zero)
-        heading.font = .monospacedSystemFont(ofSize: 10, weight: .semibold)
+        heading.font = settings.displayFont(ofSize: 10, weight: .semibold)
         heading.textColor = tint
         direction.stringValue = settings.timeZones == ["America/Los_Angeles", "America/Chicago", "America/New_York", "GMT"]
             ? "WEST → EAST" : settings.timeFormat.uppercased()
-        direction.font = .monospacedSystemFont(ofSize: 9, weight: .regular)
+        direction.font = settings.displayFont(ofSize: 9, weight: .regular)
         direction.textColor = tint.withAlphaComponent(0.6)
         direction.alignment = .right
-        compact.font = .monospacedSystemFont(ofSize: baseFontSize, weight: .regular)
+        compact.font = settings.displayFont(ofSize: baseFontSize, weight: .regular)
         compact.textColor = tint
         compact.maximumNumberOfLines = 0
         for field in [heading, direction, compact] { addSubview(field) }
@@ -90,8 +92,8 @@ final class StyledClockView: NSView {
                 field.lineBreakMode = .byTruncatingTail
                 addSubview(field)
             }
-            group.city.font = .monospacedSystemFont(ofSize: 10, weight: .medium)
-            group.detail.font = .monospacedSystemFont(ofSize: 9, weight: .regular)
+            group.city.font = settings.displayFont(ofSize: 10, weight: .medium)
+            group.detail.font = settings.displayFont(ofSize: 9, weight: .regular)
             group.detail.textColor = tint.withAlphaComponent(0.7)
         }
     }
@@ -129,7 +131,7 @@ final class StyledClockView: NSView {
         compact.frame = NSRect(x: 18, y: 12, width: width, height: bodyHeight)
         let availableWidth = max(1, cellWidth - 16)
         let preferred = min(30, baseFontSize * 2.15)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: preferred, weight: .medium)
+        let font = settings.displayFont(ofSize: preferred, weight: .medium, digits: true)
         let widestTime = labels.map {
             ($0.time.stringValue as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? 1
@@ -141,7 +143,7 @@ final class StyledClockView: NSView {
             let top = bounds.height - 44 - CGFloat(row) * cellHeight
             for field in [group.city, group.time, group.detail] { field.isHidden = compactLayout }
             group.city.frame = NSRect(x: x, y: top - 18, width: availableWidth, height: 15)
-            group.time.font = .monospacedDigitSystemFont(ofSize: timeSize, weight: .medium)
+            group.time.font = settings.displayFont(ofSize: timeSize, weight: .medium, digits: true)
             group.time.frame = NSRect(x: x - 1, y: top - 59, width: availableWidth + 1, height: 36)
             group.detail.frame = NSRect(x: x, y: top - 78, width: availableWidth, height: 14)
         }

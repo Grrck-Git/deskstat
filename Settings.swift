@@ -34,6 +34,24 @@ struct ThemeColor: Equatable {
     }
 }
 
+enum WidgetEffect: String {
+    case off, shadow, glow, both
+}
+
+struct WidgetDecoration {
+    var effect = WidgetEffect.off
+    var shadowColor = ThemeColor(rgb: 0)
+    var shadowOpacity = 0.45
+    var shadowBlur = 10.0
+    var shadowOffset = 4.0
+    var glowColor: ThemeColor?
+    var glowOpacity = 0.45
+    var glowBlur = 10.0
+    var borderWidth = 0.0
+    var borderColor: ThemeColor?
+    var borderOpacity = 0.65
+}
+
 struct WidgetSettings {
     var id: String
     var type = "metrics"
@@ -43,6 +61,8 @@ struct WidgetSettings {
     var width = 360.0
     var height = 150.0
     var fontSize = 13.0
+    var fontFamily: String?
+    var fontWeight: String?
     var interval = 2.0
     var modules = ["cpu", "memory", "disk", "uptime"]
     var command = "fastfetch"
@@ -66,6 +86,9 @@ struct Settings {
     var backgroundColor = ThemeColor(rgb: 0x121212)
     var backgroundOpacity = 0.88
     var cornerRadius = 8.0
+    var decoration = WidgetDecoration()
+    var fontFamily: String?
+    var fontWeight: String?
 
     init(_ source: String) throws {
         var result: [WidgetSettings] = []
@@ -124,14 +147,40 @@ struct Settings {
                 }
                 return number
             }
+            func weight() throws -> String {
+                let name = try string().lowercased()
+                guard ["auto", "light", "regular", "medium", "semibold", "bold"].contains(name) else {
+                    throw invalid("Choose auto, light, regular, medium, semibold or bold for font_weight.")
+                }
+                return name
+            }
             if inTheme {
                 switch key {
-                case "text_color", "background_color":
+                case "text_color", "background_color", "shadow_color", "glow_color", "border_color":
                     let color: ThemeColor
                     do { color = try ThemeColor(string()) }
                     catch { throw invalid(error.localizedDescription) }
-                    if key == "text_color" { textColor = color }
-                    else { backgroundColor = color }
+                    switch key {
+                    case "text_color": textColor = color
+                    case "shadow_color": decoration.shadowColor = color
+                    case "glow_color": decoration.glowColor = color
+                    case "border_color": decoration.borderColor = color
+                    default: backgroundColor = color
+                    }
+                case "widget_effect":
+                    guard let effect = WidgetEffect(rawValue: try string().lowercased()) else {
+                        throw invalid("Choose off, shadow, glow or both for widget_effect.")
+                    }
+                    decoration.effect = effect
+                case "shadow_opacity": decoration.shadowOpacity = try number(0...1)
+                case "shadow_blur": decoration.shadowBlur = try number(0...32)
+                case "shadow_offset": decoration.shadowOffset = try number(-24...24)
+                case "glow_opacity": decoration.glowOpacity = try number(0...1)
+                case "glow_blur": decoration.glowBlur = try number(0...32)
+                case "border_width": decoration.borderWidth = try number(0...12)
+                case "border_opacity": decoration.borderOpacity = try number(0...1)
+                case "font_family": fontFamily = try string()
+                case "font_weight": fontWeight = try weight()
                 case "background_opacity": backgroundOpacity = try number(0...1)
                 case "corner_radius": cornerRadius = try number(0...2000)
                 default: throw invalid("Unknown theme setting \(key).")
@@ -147,6 +196,8 @@ struct Settings {
             case "top", "y": active!.top = try number(0...20000)
             case "width": active!.width = try number(180...4000)
             case "height": active!.height = try number(80...4000)
+            case "font_family": active!.fontFamily = try string()
+            case "font_weight": active!.fontWeight = try weight()
             case "font_size": active!.fontSize = try number(10...32)
             case "refresh_seconds": active!.interval = try number(1...86400)
             case "modules": active!.modules = try list()
@@ -198,7 +249,12 @@ struct Settings {
             }
         }
         // Older configs can still contain the retired ChatGPT widget.
-        widgets = result.filter { $0.type != "chatgpt" }
+        widgets = result.filter { $0.type != "chatgpt" }.map { [fontFamily, fontWeight] in
+            var widget = $0
+            widget.fontFamily = widget.fontFamily ?? fontFamily
+            widget.fontWeight = widget.fontWeight ?? fontWeight
+            return widget
+        }
         legacy = !sectioned
     }
 }

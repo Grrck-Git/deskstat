@@ -23,6 +23,7 @@ final class WidgetController: NSObject {
     private let clock: WorkClock?
     private let clockView: StyledClockView?
     private let styledView: StyledWidgetView?
+    private let surface: WidgetSurface
     private let cornerRadius: CGFloat
     private var metrics: [any Metric] = []
     private var network = NetworkActivity()
@@ -42,12 +43,13 @@ final class WidgetController: NSObject {
 
     init(_ settings: WidgetSettings, textColor: ThemeColor = .mint,
          backgroundColor: ThemeColor = ThemeColor(rgb: 0x121212),
-         backgroundOpacity: Double = 0.88, cornerRadius: Double = 8) {
+         backgroundOpacity: Double = 0.88, cornerRadius: Double = 8,
+         decoration: WidgetDecoration = WidgetDecoration()) {
         self.settings = settings
         self.cornerRadius = CGFloat(cornerRadius)
-        tint = NSColor(srgbRed: CGFloat((textColor.rgb >> 16) & 255) / 255,
-                       green: CGFloat((textColor.rgb >> 8) & 255) / 255,
-                       blue: CGFloat(textColor.rgb & 255) / 255, alpha: 1)
+        tint = textColor.appKitColor
+        surface = WidgetSurface(decoration: decoration, tint: tint,
+                                fill: backgroundColor.appKitColor.withAlphaComponent(backgroundOpacity))
         clock = settings.type == "clock" ? WorkClock(settings) : nil
         clockView = settings.type == "clock" && settings.clockStyle == "cards"
             ? StyledClockView(settings: settings, tint: tint) : nil
@@ -66,15 +68,8 @@ final class WidgetController: NSObject {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
-        let background = NSView()
-        background.wantsLayer = true
-        background.layer?.backgroundColor = NSColor(
-            srgbRed: CGFloat((backgroundColor.rgb >> 16) & 255) / 255,
-            green: CGFloat((backgroundColor.rgb >> 8) & 255) / 255,
-            blue: CGFloat(backgroundColor.rgb & 255) / 255,
-            alpha: CGFloat(backgroundOpacity)).cgColor
-        background.layer?.masksToBounds = true
-        panel.contentView = background
+        let background = surface.block
+        panel.contentView = surface
         if let clockView {
             background.addSubview(clockView)
         } else if let styledView {
@@ -86,7 +81,7 @@ final class WidgetController: NSObject {
             text.isEditable = false
             text.isSelectable = false
             text.drawsBackground = false
-            text.font = .monospacedSystemFont(ofSize: settings.fontSize, weight: .regular)
+            text.font = settings.displayFont(ofSize: settings.fontSize, weight: .regular)
             text.textColor = tint
             text.textContainerInset = .zero
             text.textContainer?.lineFragmentPadding = 0
@@ -127,10 +122,12 @@ final class WidgetController: NSObject {
         let area = screen.visibleFrame
         let width = min(settings.width, area.width)
         let height = min(settings.height, area.height)
-        panel.contentView?.layer?.cornerRadius = min(cornerRadius, min(width, height) / 2)
+        let padding = surface.padding
         let x = min(area.minX + settings.left, area.maxX - width)
         let y = max(area.minY, area.maxY - height - settings.top)
-        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        panel.setFrame(NSRect(x: x - padding, y: y - padding,
+                              width: width + 2 * padding, height: height + 2 * padding), display: false)
+        surface.positionBlock(width: width, height: height, radius: min(cornerRadius, min(width, height) / 2))
         if let clockView {
             clockView.frame = NSRect(x: 0, y: 0, width: width, height: height)
         } else if let styledView {
@@ -144,15 +141,15 @@ final class WidgetController: NSObject {
     private func display(_ body: String) {
         if let styledView { styledView.update(body); return }
         let heading = settings.type == "metrics" ? "DESKSTAT" : settings.id.uppercased()
-        let rendered = NSMutableAttributedString(attributedString: ansiText(heading + "\n" + body, font: .monospacedSystemFont(ofSize: settings.fontSize, weight: .regular), color: tint))
+        let rendered = NSMutableAttributedString(attributedString: ansiText(heading + "\n" + body, font: settings.displayFont(ofSize: settings.fontSize, weight: .regular), color: tint))
         // Apply the global theme after interpreting ANSI so command colors follow it too.
         rendered.addAttribute(.foregroundColor, value: tint, range: NSRange(location: 0, length: rendered.length))
-        rendered.addAttributes([.font: NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold),
+        rendered.addAttributes([.font: settings.displayFont(ofSize: 10, weight: .semibold),
                                 .foregroundColor: tint.withAlphaComponent(0.65)],
                                range: NSRange(location: 0, length: (heading as NSString).length))
         if let footer = rendered.string.range(of: "\nFetched ", options: .backwards) {
             let range = NSRange(footer.lowerBound..<rendered.string.endIndex, in: rendered.string)
-            rendered.addAttributes([.font: NSFont.monospacedSystemFont(ofSize: 10, weight: .regular),
+            rendered.addAttributes([.font: settings.displayFont(ofSize: 10, weight: .regular),
                                     .foregroundColor: tint.withAlphaComponent(0.5)], range: range)
         }
         text.textStorage?.setAttributedString(rendered)
@@ -345,7 +342,8 @@ final class DeskStat: NSObject, NSApplicationDelegate {
         for widget in widgets { widget.stop() }
         widgets = enabled.map {
             WidgetController($0, textColor: next.textColor, backgroundColor: next.backgroundColor,
-                             backgroundOpacity: next.backgroundOpacity, cornerRadius: next.cornerRadius)
+                             backgroundOpacity: next.backgroundOpacity, cornerRadius: next.cornerRadius,
+                             decoration: next.decoration)
         }
     }
 

@@ -27,7 +27,7 @@ final class StyledWidgetView: NSView {
             paragraph.lineBreakMode = .byTruncatingTail
             paragraph.alignment = alignment
             (value as NSString).draw(in: NSRect(x: x, y: y, width: w ?? width, height: size + 7), withAttributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: size, weight: weight),
+                .font: settings.displayFont(ofSize: size, weight: weight),
                 .foregroundColor: tint.withAlphaComponent(alpha), .paragraphStyle: paragraph
             ])
         }

@@ -49,6 +49,7 @@ final class SettingsWindow: NSObject {
             "Edit your widget layout and theme here. Save & Apply updates the config file and refreshes your desktop.")
         description.textColor = .secondaryLabelColor
 
+        let preview = NSButton(title: "Preview Fonts", target: self, action: #selector(previewFonts))
         let revert = NSButton(title: "Reload From File", target: self, action: #selector(reloadFromFile))
         let save = NSButton(title: "Save & Apply", target: self, action: #selector(saveChanges))
         save.keyEquivalent = "s"
@@ -58,7 +59,7 @@ final class SettingsWindow: NSObject {
         status.setContentHuggingPriority(.defaultLow, for: .horizontal)
         revert.setContentCompressionResistancePriority(.required, for: .horizontal)
         save.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let buttons = NSStackView(views: [status, revert, save])
+        let buttons = NSStackView(views: [status, preview, revert, save])
         buttons.spacing = 8
 
         let content = NSView()
@@ -86,6 +87,37 @@ final class SettingsWindow: NSObject {
         }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func previewFonts() {
+        do {
+            let settings = try Settings(editor.string)
+            let samples = settings.widgets.filter(\.enabled).map { widget in
+                let sample = NSTextField(labelWithString: "\(widget.id)   Aa 0123456789")
+                sample.font = widget.displayFont(ofSize: widget.fontSize, weight: .regular)
+                sample.lineBreakMode = .byTruncatingTail
+                return sample
+            }
+            let rows = NSStackView(views: samples)
+            rows.orientation = .vertical
+            rows.alignment = .leading
+            rows.spacing = 6
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 320, height: 200))
+            scroll.hasVerticalScroller = true
+            let content = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: rows.fittingSize.height + 16))
+            rows.frame = content.bounds.insetBy(dx: 8, dy: 8)
+            content.addSubview(rows)
+            scroll.documentView = content
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: max(0, content.bounds.height - scroll.contentSize.height)))
+            scroll.reflectScrolledClipView(scroll.contentView)
+            let alert = NSAlert()
+            alert.messageText = "Widget font preview"
+            alert.informativeText = samples.isEmpty ? "No enabled widgets." : "Samples use the current editor settings."
+            if !samples.isEmpty { alert.accessoryView = scroll }
+            alert.beginSheetModal(for: window)
+        } catch {
+            NSAlert(error: error).beginSheetModal(for: window)
+        }
     }
 
     @objc private func saveChanges() {

@@ -1,8 +1,13 @@
-# DeskStat 0.3.9
+# DeskStat 0.4.0
 
 A native macOS desktop monitor with independent text widgets, terminal-style meters, and a monochrome monitor icon in the menu bar. Requires macOS 13 or later. This build is for Apple silicon.
 
-## What’s new in 0.3.9
+## What’s new in 0.4.0
+
+- Optional widget shadows, outer glow, and adjustable borders.
+- Global font family and weight with per-widget overrides and a font preview in Settings.
+
+## Changes in 0.3.9
 
 - Now Playing reads the active macOS media session, including compatible browser and music apps. Shows title, artist, source app, playback state and progress when supplied.
 - A small read-only BSD-licensed mediaremote adapter is bundled; no Homebrew package, account, network service or background daemon is required.
@@ -33,7 +38,7 @@ A native macOS desktop monitor with independent text widgets, terminal-style met
 - Now Playing shows track, artist, and progress from Apple Music. macOS may request Automation permission.
 - The in-app settings editor validates edits and saves them to the same config file. The config comments list supported settings, ranges, and theme colors.
 
-[Download v0.3.9 and view the release notes](https://github.com/Grrck-Git/deskstat/releases/tag/v0.3.9)
+[Download v0.4.0 and view the release notes](https://github.com/Grrck-Git/deskstat/releases/tag/v0.4.0)
 
 ## Start and upgrade
 
@@ -44,6 +49,27 @@ The full layout contains system metrics, weather, an example market watchlist, F
 **Open Settings** opens a plain-text editor inside DeskStat. **Save & Apply** validates the settings, writes the same config file, and refreshes the widgets. **Edit Config File…** opens the file in your external editor. After external edits, choose **Reload Settings** to refresh the widgets, or **Reload From File** in the panel to refresh the editor.
 
 Settings live at `~/Library/Application Support/DeskStat/deskstat.conf`. An invalid file produces an error and leaves the active layout running. **Open Widget Guide** opens this guide.
+
+## Widget appearance
+
+Add these settings to your existing `[theme]` section in **Open Settings**. Select **Save & Apply** to see the effects.
+
+```ini
+widget_effect = both
+shadow_opacity = 0.45
+shadow_blur = 10
+shadow_offset = 4
+glow_opacity = 0.35
+glow_blur = 10
+border_width = 1
+border_opacity = 0.6
+font_family = "Menlo"
+font_weight = medium
+```
+
+Choose `off`, `shadow`, `glow`, or `both` for `widget_effect`. Width (0–12 points), blur (0–32 points), vertical shadow offset (−24 to 24 points, positive moves down), and opacity (0–1) can be adjusted independently through the corresponding keys. A zero border width hides the outline. `shadow_color` defaults to black. `glow_color` and `border_color` follow the theme text color unless set. All three accept named colors or quoted RGB hex values.
+
+Set `font_family` to `auto`, `system`, `monospace`, or an installed family. `font_weight` accepts `auto`, `light`, `regular`, `medium`, `semibold`, and `bold`. Both keys can be overridden under each widget alongside `font_size`. DeskStat uses a built-in fallback for missing fonts and retains fixed-width layout for terminal, system, network, and text clock widgets. **Preview Fonts** samples your editor settings before saving.
 
 ## Configuration format
 
